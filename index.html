@@ -14,8 +14,13 @@
     <meta property="og:image" content="https://anshsharma.com/images/avatar2.jpg">
     <meta property="og:image:alt" content="Ansh Sharma">
     <meta name="twitter:card" content="summary">
-    <script src="gallery-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="./images/avatar2.jpg" as="image" fetchpriority="high">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Source+Sans+Pro:wght@400;600&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet"></noscript>
 
+    <script src="gallery-theme.js"></script>
     <link rel="icon" type="image/png" href="./images/favicon.png">
     
     <!-- Google Analytics -->
@@ -57,29 +62,14 @@
             line-height: 1.6;
             margin: 0;
             padding: 0;
-            background: 
-                radial-gradient(circle at 100% 50%, var(--dot-color-1) 1px, transparent 1px) 0 0/30px 30px,
-                radial-gradient(circle at 0% 50%, var(--dot-color-2) 1px, transparent 1px) 15px 15px/30px 30px,
-                radial-gradient(circle at 50% 50%, var(--dot-color-1) 0.7px, transparent 0.7px) 7.5px 7.5px/15px 15px,
-                var(--bg-color);
-            animation: gradientShift 20s ease infinite;
+            background-color: var(--bg-color);
             color: var(--text-color);
             transition: background-color 0.3s, color 0.3s;
             position: relative;
             overflow-x: hidden;
         }
 
-        @keyframes gradientShift {
-            0% {
-                background-position: 0% 0%, 15px 15px, 7.5px 7.5px;
-            }
-            50% {
-                background-position: 15px 0%, 30px 15px, 15px 7.5px;
-            }
-            100% {
-                background-position: 0% 0%, 15px 15px, 7.5px 7.5px;
-            }
-        }
+        body > .bokeh:not(.visible) { animation: none; }
 
         @keyframes float {
             0%, 100% {
@@ -380,10 +370,9 @@
             }
         }
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="site-common.css">
 </head>
-<body>
+<body class="dot-background">
     <!-- Bokeh background circles -->
     <div class="bokeh" aria-hidden="true"></div>
     <div class="bokeh" aria-hidden="true"></div>
@@ -408,7 +397,7 @@
     <main class="container" id="main-content" tabindex="-1">
         <div class="profile-section">
             <div class="image-container">
-                <button class="profile-trigger" type="button" onclick="toggleBokeh()" aria-label="Toggle decorative background" aria-pressed="false"><img src="./images/avatar2.jpg" alt="Ansh Sharma" class="profile-image"></button>
+                <button class="profile-trigger" type="button" onclick="toggleBokeh()" aria-label="Toggle decorative background" aria-pressed="false"><img src="./images/avatar2.jpg" alt="Ansh Sharma" class="profile-image" fetchpriority="high"></button>
             </div>
             <div class="content">
                 <p>

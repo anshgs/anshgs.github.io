@@ -17,3 +17,27 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent-color); o
 .page-switch:hover { color:var(--accent-color); border-color:var(--accent-color); background:var(--nav-bg); }
 .sidebar-header { gap:4px; }
 .sidebar-header .header-actions { gap:4px; }
+
+/* Move the two dot patterns independently without repainting the body. */
+.dot-background::before, .dot-background::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 0 -30px;
+    pointer-events: none;
+    z-index: -2;
+}
+.dot-background::before {
+    background:
+        radial-gradient(circle at 100% 50%, var(--dot-color-1) 1px, transparent 1px) 0 0/30px 30px,
+        radial-gradient(circle at 0% 50%, var(--dot-color-2) 1px, transparent 1px) 15px 15px/30px 30px;
+}
+.dot-background::after {
+    background: radial-gradient(circle at 50% 50%, var(--dot-color-1) 0.7px, transparent 0.7px) 7.5px 7.5px/15px 15px;
+    --drift: 7.5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .dot-background::before, .dot-background::after { animation: drift 10s ease infinite alternate; }
+}
+@keyframes drift {
+    to { transform: translateX(var(--drift, 15px)); }
+}

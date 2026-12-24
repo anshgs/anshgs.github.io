@@ -1,5 +1,4 @@
 (() => {
-    const images = [...document.querySelectorAll('.gallery-item img')];
     const sections = [...document.querySelectorAll('.section-title')].map(heading => ({
         heading,
         images: [...heading.closest('.section-header').nextElementSibling.querySelectorAll('.gallery-item img')]
@@ -63,11 +62,10 @@
             if (version === requestVersion && viewer.open) status.textContent = 'Preview shown. Full-size photo could not load.';
         });
     }
-    function open(image) {
-        album = sections.find(section => section.images.includes(image));
-        if (!album) return;
-        position = album.images.indexOf(image);
-        opener = image.closest('.gallery-item');
+    function open(section, index) {
+        album = section;
+        position = index;
+        opener = section.images[index].closest('.gallery-item');
         previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         viewer.showModal();
@@ -79,18 +77,26 @@
         position += direction;
         show();
     }
-    images.forEach(image => {
+    const targets = new WeakMap();
+    sections.forEach(section => section.images.forEach((image, index) => {
         const item = image.closest('.gallery-item');
-        const section = sections.find(section => section.images.includes(image));
+        targets.set(item, { section, index });
         item.tabIndex = 0;
         item.setAttribute('role', 'button');
         item.setAttribute('aria-haspopup', 'dialog');
-        item.setAttribute('aria-label', `Open ${section.heading.textContent} photo ${section.images.indexOf(image) + 1}`);
-        item.addEventListener('click', () => open(image));
-        item.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(image); }
-        });
-    });
+        item.setAttribute('aria-label', `Open ${section.heading.textContent} photo ${index + 1}`);
+    }));
+    function activate(event) {
+        const target = targets.get(event.target.closest('.gallery-item'));
+        if (!target) return;
+        if (event.type === 'keydown') {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+        }
+        open(target.section, target.index);
+    }
+    document.addEventListener('click', activate);
+    document.addEventListener('keydown', activate);
     previous.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
     document.getElementById('viewerClose').addEventListener('click', () => viewer.close());
@@ -162,34 +168,48 @@
             window.scrollTo({ top: maximum * Number(scrub.value) / 10000, behavior: 'instant' });
         });
     }
-    let scheduled = false;
+    let scheduled = false, lastActive, lastPercent;
     function updateDock() {
         scheduled = false;
-        if (remaining) {
-            const maximum = document.documentElement.scrollHeight - window.innerHeight;
-            const fraction = maximum > 0 ? Math.max(0, Math.min(1, 1 - window.scrollY / maximum)) : 0;
-            remainingFill.style.transform = `scaleX(${fraction})`;
-            remaining.setAttribute('aria-valuenow', String(Math.round(fraction * 100)));
-            remaining.setAttribute('aria-valuetext', `${Math.round(fraction * 100)}% remaining`);
+        const maximum = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = maximum > 0 ? Math.max(0, Math.min(1, window.scrollY / maximum)) : 1;
+        // Find the last heading above the marker without measuring every album.
+        let index = 0, end = sections.length;
+        while (index + 1 < end) {
+            const mid = Math.floor((index + end) / 2);
+            if (sections[mid].heading.getBoundingClientRect().top <= 140) index = mid;
+            else end = mid;
         }
-        let active = sections[0];
-        sections.forEach(section => { if (section.heading.getBoundingClientRect().top <= 140) active = section; });
-        if (timelineNav) {
-            const index = sections.indexOf(active);
+        const active = sections[index];
+        if (timelineNav && timelineNav.offsetHeight && timelineMarker.offsetWidth) {
             const current = timelineLinks[index];
             const following = timelineLinks[index + 1] || current;
             const center = link => link.offsetTop + link.offsetHeight / 2;
             const first = center(timelineLinks[0]);
-            timelineLine.style.top = `${first}px`;
-            timelineLine.style.height = `${center(timelineLinks[timelineLinks.length - 1]) - first}px`;
+            const last = center(timelineLinks[timelineLinks.length - 1]);
             const top = active.heading.getBoundingClientRect().top;
             const nextTop = sections[index + 1]?.heading.getBoundingClientRect().top;
             const portion = nextTop === undefined ? 0 : Math.min(1, Math.max(0, (140 - top) / (nextTop - top)));
-            const y = center(current) + (center(following) - center(current)) * portion;
-            timelineMarker.style.top = `${y}px`;
-            timelineCaption.textContent = active.heading.textContent;
+            const start = center(current);
+            const y = start + (center(following) - start) * portion;
+            timelineLine.style.top = `${first}px`;
+            timelineLine.style.height = `${last - first}px`;
+            timelineMarker.style.top = '0';
+            timelineMarker.style.transform = `translateY(calc(${y}px - 50%))`;
         }
-        if (scrub && !scrubbing) scrub.value = Math.round(10000 * window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+        if (remaining) {
+            const percent = Math.round((1 - progress) * 100);
+            remainingFill.style.transform = `scaleX(${1 - progress})`;
+            if (percent !== lastPercent) {
+                remaining.setAttribute('aria-valuenow', String(percent));
+                remaining.setAttribute('aria-valuetext', `${percent}% remaining`);
+                lastPercent = percent;
+            }
+        }
+        if (scrub && !scrubbing) scrub.value = Math.round(10000 * progress);
+        if (active === lastActive) return;
+        lastActive = active;
+        if (timelineCaption) timelineCaption.textContent = active.heading.textContent;
         if (scrub) scrub.setAttribute('aria-valuetext', active.heading.textContent);
         document.querySelectorAll('.archive-seasons a').forEach(link => {
             if (link.hash === `#${active.heading.id}`) {
@@ -209,5 +229,6 @@
         if (!scheduled) { scheduled = true; requestAnimationFrame(updateDock); }
     }, { passive: true });
     window.addEventListener('resize', updateDock);
+    document.fonts.ready.then(updateDock);
     updateDock();
 })();
