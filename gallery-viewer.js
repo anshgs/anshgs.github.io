@@ -38,9 +38,16 @@
         zoom.setAttribute('aria-label', 'Zoom in');
         zoom.setAttribute('aria-pressed', 'false');
     }
-    function show() {
+    // Only explicit viewer actions count, never speculative prefetches.
+    function report(action) {
+        document.dispatchEvent(new CustomEvent('gallery-action', {
+            detail: { action, album: album.heading.id, number: position + 1 }
+        }));
+    }
+    function show(action) {
         resetZoom();
         const image = album.images[position];
+        report(action);
         title.textContent = `${album.heading.textContent} · ${position + 1} / ${album.images.length}`;
         previous.disabled = position === 0;
         next.disabled = position === album.images.length - 1;
@@ -59,7 +66,9 @@
                 loadFull(neighbor.dataset.fullSrc || neighbor.src).catch(() => {});
             });
         }).catch(() => {
-            if (version === requestVersion && viewer.open) status.textContent = 'Preview shown. Full-size photo could not load.';
+            if (version !== requestVersion || !viewer.open) return;
+            status.textContent = 'Preview shown. Full-size photo could not load.';
+            report('full_error');
         });
     }
     function open(section, index) {
@@ -69,13 +78,13 @@
         previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         viewer.showModal();
-        show();
+        show('open');
         document.getElementById('viewerClose').focus();
     }
     function step(direction) {
         if (position + direction < 0 || position + direction >= album.images.length) return;
         position += direction;
-        show();
+        show(direction > 0 ? 'next' : 'previous');
     }
     const targets = new WeakMap();
     sections.forEach(section => section.images.forEach((image, index) => {
